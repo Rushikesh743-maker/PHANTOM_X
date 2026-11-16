@@ -48,8 +48,16 @@ class ApplicationResponse(BaseContract):
     name: str
     description: Optional[str] = None
     target_url: str
+    app_type: str = "WEB_APP"
+    profiling_status: str = "UNPROFILED"
+    discovery_ready: bool = False
     risk_score: float = 0.0
     status: str = "ACTIVE"
+    is_archived: bool = False
+    archived_at: Optional[datetime] = None
+    app_metadata: Dict[str, Any] = Field(default_factory=dict)
+    environments: List[Dict[str, Any]] = Field(default_factory=list)
+    scope_policy: Optional[Dict[str, Any]] = None
     created_at: datetime
     updated_at: datetime
 
@@ -82,6 +90,10 @@ class ScanProgress(BaseContract):
     discovered_endpoints_count: int = 0
     executed_tests_count: int = 0
     findings_count: int = 0
+    plan_id: Optional[UUID] = None
+    plan_status: Optional[str] = None
+    active_worker_id: Optional[str] = None
+    dispatch_status: Optional[str] = None
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -95,6 +107,8 @@ class ScanResponse(BaseContract):
     findings_count: int = 0
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
+    notes: Optional[str] = None
+    plan_id: Optional[UUID] = None
     created_at: datetime
     updated_at: datetime
 
@@ -131,12 +145,22 @@ class EndpointCreate(BaseContract):
 class EndpointResponse(BaseContract):
     id: UUID
     application_id: UUID
+    organization_id: Optional[UUID] = None
+    environment_id: Optional[UUID] = None
     path: str
+    normalized_path: Optional[str] = None
     method: HttpMethod
     auth_required: bool
     parameters: List[Dict[str, Any]] = Field(default_factory=list)
     response_codes: List[int] = Field(default_factory=list)
     risk_level: EndpointRiskLevel
+    discovery_source: str = "MANUAL"
+    discovery_status: str = "ACTIVE"
+    request_schema: Dict[str, Any] = Field(default_factory=dict)
+    response_schema: Dict[str, Any] = Field(default_factory=dict)
+    last_seen_at: Optional[datetime] = None
+    confidence_score: float = 1.0
+    raw_metadata: Dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
 

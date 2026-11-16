@@ -36,13 +36,13 @@ export const SecurityScansPage: React.FC = () => {
         title="Autonomous Security Scans"
         description="Dynamic Application Security Testing runs with autonomous planning and verification."
         actions={
-          <button
-            onClick={() => alert("Configure scan target and policy profile.")}
-            className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold text-xs transition-colors"
+          <Link
+            to="/missions/new"
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition-colors glow-emerald"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Launch Security Scan</span>
-          </button>
+            <span>Launch Security Mission</span>
+          </Link>
         }
       />
 
@@ -56,13 +56,13 @@ export const SecurityScansPage: React.FC = () => {
           title="No Security Scans Run Yet"
           description="Initiate an authorized DAST scan to execute intelligent security tests and collect exploit proof."
           action={
-            <button
-              onClick={() => alert("Select target application to initiate test plan.")}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-semibold text-xs transition-colors"
+            <Link
+              to="/missions/new"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Configure Scan Session</span>
-            </button>
+              <span>Configure Security Mission</span>
+            </Link>
           }
         />
       ) : (

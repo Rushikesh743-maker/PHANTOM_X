@@ -50,21 +50,48 @@ export type RegressionTestStatus = "PASSED" | "REGRESSED" | "ERROR" | "SKIPPED";
 // 1. APPLICATION
 // ==============================================================================
 
+export type ProfilingStatus = "UNPROFILED" | "PROFILING_IN_PROGRESS" | "PROFILED" | "ERROR";
+
+export interface ApplicationEnvironmentResponse {
+  id: string;
+  name: string;
+  base_url: string;
+  env_type: string;
+}
+
+export interface ScopePolicySummaryResponse {
+  scope_status: string;
+  authorization_status: string;
+  target_domain: string;
+  permitted_paths: string[];
+}
+
 export interface ApplicationCreate {
   name: string;
   description?: string;
   target_url: string;
   environment_name?: string;
+  app_type?: string;
+  app_metadata?: Record<string, any>;
   organization_id?: string;
+  permitted_paths?: string[];
+  excluded_paths?: string[];
+  rate_limit_per_second?: number;
 }
+
+export type ApplicationRegisterRequest = ApplicationCreate;
 
 export interface ApplicationUpdate {
   name?: string;
   description?: string;
   target_url?: string;
+  app_type?: string;
+  app_metadata?: Record<string, any>;
   risk_score?: number;
   status?: string;
 }
+
+export type ApplicationUpdateRequest = ApplicationUpdate;
 
 export interface ApplicationResponse {
   id: string;
@@ -72,10 +99,38 @@ export interface ApplicationResponse {
   name: string;
   description?: string;
   target_url: string;
+  app_type: string;
+  profiling_status: ProfilingStatus | string;
+  discovery_ready: boolean;
   risk_score: number;
   status: string;
+  is_archived: boolean;
+  archived_at?: string | null;
+  app_metadata?: Record<string, any>;
+  environments?: ApplicationEnvironmentResponse[];
+  scope_policy?: ScopePolicySummaryResponse | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface DiscoveryReadinessResponse {
+  application_id: string;
+  discovery_ready: boolean;
+  profiling_status: string;
+  missing_prerequisites: string[];
+}
+
+export interface ApplicationArchiveResponse {
+  application_id: string;
+  is_archived: boolean;
+  archived_at?: string | null;
+  message: string;
+}
+
+export interface ApplicationPurgeResponse {
+  application_id: string;
+  purged: boolean;
+  message: string;
 }
 
 // ==============================================================================
@@ -97,6 +152,10 @@ export interface ScanProgress {
   discovered_endpoints_count: number;
   executed_tests_count: number;
   findings_count: number;
+  plan_id?: string;
+  plan_status?: string;
+  active_worker_id?: string;
+  dispatch_status?: string;
   timestamp: string;
 }
 
@@ -146,12 +205,113 @@ export interface EndpointCreate {
 export interface EndpointResponse {
   id: string;
   application_id: string;
+  organization_id?: string;
+  environment_id?: string | null;
   path: string;
+  normalized_path?: string;
   method: HttpMethod;
   auth_required: boolean;
   parameters: Record<string, unknown>[];
   response_codes: number[];
   risk_level: EndpointRiskLevel;
+  discovery_source?: string;
+  discovery_status?: string;
+  request_schema?: Record<string, any>;
+  response_schema?: Record<string, any>;
+  last_seen_at?: string | null;
+  confidence_score?: number;
+  raw_metadata?: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SpecificationUploadResponse {
+  id: string;
+  application_id: string;
+  spec_type: string;
+  title?: string | null;
+  version?: string | null;
+  checksum_sha256: string;
+  endpoints_discovered: number;
+  endpoints_created: number;
+  endpoints_updated: number;
+  created_at: string;
+}
+
+export interface SpecificationUrlRequest {
+  application_id: string;
+  source_url: string;
+  environment_id?: string | null;
+  spec_type?: string | null;
+}
+
+export interface SpecificationSummaryResponse {
+  id: string;
+  organization_id: string;
+  application_id: string;
+  spec_type: string;
+  version?: string | null;
+  title?: string | null;
+  source_url?: string | null;
+  checksum_sha256: string;
+  endpoints_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DiscoveryCrawlRequest {
+  application_id: string;
+  environment_id?: string | null;
+  seed_paths?: string[];
+  max_requests?: number;
+  max_redirects?: number;
+  timeout_seconds?: number;
+}
+
+export interface ScopeRejectionRecord {
+  url: string;
+  method: string;
+  violation_category: string;
+  reason: string;
+  timestamp: string;
+}
+
+export interface DiscoveryCrawlResponse {
+  job_id: string;
+  status: string;
+  application_id: string;
+  environment_id?: string | null;
+  request_count: number;
+  discovered_endpoint_count: number;
+  blocked_request_count: number;
+  error_count: number;
+  started_at: string;
+  completed_at?: string | null;
+  scope_rejections: ScopeRejectionRecord[];
+}
+
+export interface EndpointUpdateRequest {
+  auth_required?: boolean;
+  risk_level?: EndpointRiskLevel;
+  parameters?: Record<string, any>[];
+  response_codes?: number[];
+  raw_metadata?: Record<string, any>;
+}
+
+export interface EndpointDecommissionResponse {
+  status: string;
+  id: string;
+  discovery_status: string;
+  message: string;
+}
+
+export interface ResourceRelationshipResponse {
+  id: string;
+  application_id: string;
+  source_resource: string;
+  target_resource: string;
+  relationship_type: string;
+  is_bidirectional: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -186,6 +346,44 @@ export interface AttackPlanResponse {
   approved_by?: string;
   approved_at?: string;
   created_at: string;
+}
+
+export interface PlannedScenarioDetail {
+  scenario_id: string;
+  endpoint_id: string;
+  endpoint_path: string;
+  http_method: string;
+  test_category: string;
+  title: string;
+  hypothesis: string;
+  supporting_evidence?: string[];
+  preconditions?: string[];
+  expected_behavior?: string;
+  safety_classification: string;
+  priority_score: number;
+  priority_band?: string;
+  explanation?: string;
+  scope_validation?: {
+    is_allowed: boolean;
+    violation_category?: string;
+    blocked_reason?: string;
+  };
+}
+
+export interface AttackPlanDetail {
+  id: string;
+  application_id: string;
+  scan_id: string;
+  status: "DRAFT" | "APPROVED" | "REJECTED" | "EXECUTED";
+  total_scenarios: number;
+  scenarios_by_category?: Record<string, number>;
+  scenarios_by_safety?: Record<string, number>;
+  highest_priority_score?: number;
+  created_at: string;
+  approved_at?: string;
+  approved_by?: string;
+  notes?: string;
+  scenarios: PlannedScenarioDetail[];
 }
 
 // ==============================================================================
@@ -276,16 +474,23 @@ export interface VulnerabilityResponse {
 }
 
 // ==============================================================================
-// 8. ATTACK CHAIN
+// 8. ATTACK CHAIN & PROVENANCE INTELLIGENCE
 // ==============================================================================
+
+export type ProvenanceType = "OBSERVED" | "VERIFIED" | "INFERRED" | "HYPOTHETICAL" | "DISPUTED";
 
 export interface AttackChainNode {
   id: string;
   label: string;
   step_type: string;
   endpoint?: string;
+  endpoint_id?: string;
   vulnerability_id?: string;
   severity: VulnerabilitySeverity;
+  provenance: ProvenanceType;
+  evidence_id?: string;
+  evidence_summary?: string;
+  metadata?: Record<string, any>;
 }
 
 export interface AttackChainEdge {
@@ -293,6 +498,30 @@ export interface AttackChainEdge {
   source: string;
   target: string;
   description: string;
+  provenance: ProvenanceType;
+  transition_type?: string;
+  evidence_id?: string;
+  metadata?: Record<string, any>;
+}
+
+export interface ChokePointItem {
+  node_id: string;
+  label: string;
+  step_type: string;
+  endpoint?: string;
+  vulnerability_id?: string;
+  severity: VulnerabilitySeverity;
+  provenance: ProvenanceType;
+  severed_paths_count: number;
+  impact_score: number;
+  recommendation: string;
+}
+
+export interface ChokePointReport {
+  chain_id: string;
+  application_id: string;
+  total_choke_points: number;
+  choke_points: ChokePointItem[];
 }
 
 export interface AttackChainResponse {
@@ -305,9 +534,214 @@ export interface AttackChainResponse {
   nodes: AttackChainNode[];
   edges: AttackChainEdge[];
   is_verified: boolean;
+  provenance_summary?: Record<string, number>;
+  choke_points?: string[];
   created_at: string;
   updated_at: string;
 }
+
+// ==============================================================================
+// 8B. BUSINESS LOGIC SCENARIO GENERATION (FEATURE 11)
+// ==============================================================================
+
+export type BusinessLogicCategory =
+  | "BOOKING_RESERVATION"
+  | "CANCELLATION_REFUND"
+  | "PAYMENT_TRANSACTION"
+  | "ORDER_LIFECYCLE"
+  | "DUPLICATE_REPLAY"
+  | "INVALID_STATE_TRANSITION"
+  | "QUANTITY_PRICE_LIMIT"
+  | "WORKFLOW_SEQUENCE"
+  | "TIME_DEPENDENT_RULE"
+  | "OWNERSHIP_ENTITLEMENT";
+
+export type EvidenceProvenanceType = "OBSERVED" | "INFERRED" | "HYPOTHETICAL" | "UNKNOWN";
+
+export type ScenarioReviewStatus = "PENDING_REVIEW" | "ACCEPTED" | "REJECTED";
+
+export interface BusinessRuleDefinition {
+  rule_id: string;
+  rule_name: string;
+  rule_statement: string;
+  invariant_type: string;
+  context_source: string;
+}
+
+export interface ScenarioStep {
+  step_index: number;
+  action: string;
+  endpoint_path: string;
+  http_method: string;
+  endpoint_id?: string;
+  payload_modifications?: Record<string, any>;
+  headers_modifications?: Record<string, any>;
+  expected_behavior: string;
+}
+
+export interface BusinessLogicScenario {
+  scenario_id: string;
+  application_id: string;
+  workflow_id?: string;
+  workflow_name?: string;
+  name: string;
+  description: string;
+  category: BusinessLogicCategory;
+  business_rule: BusinessRuleDefinition;
+  target_endpoint_id?: string;
+  target_endpoint_path: string;
+  target_http_method: string;
+  positive_baseline_step: ScenarioStep;
+  negative_test_step: ScenarioStep;
+  rationale: string;
+  supporting_evidence: Record<string, any>[];
+  confidence_score: number;
+  provenance: EvidenceProvenanceType;
+  requires_human_review: boolean;
+  review_status: ScenarioReviewStatus;
+  review_notes?: string;
+  reviewed_by?: string;
+  safety_classification: SafetyClassification;
+  generated_at: string;
+}
+
+export interface GenerateBusinessLogicScenariosRequest {
+  application_id: string;
+  workflow_id?: string;
+  categories?: BusinessLogicCategory[];
+  min_confidence?: number;
+  max_scenarios?: number;
+}
+
+export interface UpdateScenarioReviewRequest {
+  review_status: ScenarioReviewStatus;
+  review_notes?: string;
+}
+
+export interface BusinessLogicScenarioSummaryResponse {
+  application_id: string;
+  total_scenarios: number;
+  by_category: Record<string, number>;
+  by_provenance: Record<string, number>;
+  by_review_status: Record<string, number>;
+  average_confidence: number;
+  requires_review_count: number;
+}
+
+// ==============================================================================
+// 8.2 RISK SCORING & PRIORITIZATION (FEATURE 12)
+// ==============================================================================
+
+export type RiskLevel =
+  | "CRITICAL"
+  | "HIGH"
+  | "MEDIUM"
+  | "LOW"
+  | "INFORMATIONAL"
+  | "UNKNOWN";
+
+export type RemediationPriority =
+  | "P0_IMMEDIATE"
+  | "P1_HIGH"
+  | "P2_MEDIUM"
+  | "P3_LOW";
+
+export type RiskFactorType =
+  | "POSITIVE_RISK"
+  | "MITIGATING"
+  | "UNCERTAINTY";
+
+export interface ContributingFactor {
+  dimension: string;
+  factor_type: RiskFactorType;
+  name: string;
+  description: string;
+  score_delta: number;
+  evidence_reference?: string;
+}
+
+export interface DimensionBreakdown {
+  severity_score: number;
+  exploitability_score: number;
+  business_impact_score: number;
+  exposure_score: number;
+  confidence_score: number;
+  attack_chain_score: number;
+}
+
+export interface AttackChainContext {
+  in_attack_chain: boolean;
+  chain_id?: string;
+  chain_title?: string;
+  is_choke_point: boolean;
+  severed_paths_count: number;
+  chain_provenance?: string;
+}
+
+export interface VulnerabilityRiskAssessment {
+  vulnerability_id: string;
+  application_id: string;
+  scan_id?: string;
+  vulnerability_title: string;
+  vulnerability_severity: VulnerabilitySeverity;
+  vulnerability_status: VulnerabilityStatus;
+  cvss_score?: number;
+  cwe_id?: string;
+  endpoint_path: string;
+  http_method: string;
+  risk_score: number;
+  risk_level: RiskLevel;
+  remediation_priority: RemediationPriority;
+  dimension_breakdown: DimensionBreakdown;
+  contributing_factors: ContributingFactor[];
+  missing_information_factors: string[];
+  attack_chain_context: AttackChainContext;
+  remediation_recommendation: string;
+  scoring_model_version: string;
+  assessed_at: string;
+}
+
+export interface RiskDistributionSummary {
+  application_id: string;
+  total_assessed: number;
+  by_risk_level: Record<string, number>;
+  by_remediation_priority: Record<string, number>;
+  by_severity: Record<string, number>;
+  average_risk_score: number;
+  critical_choke_points_count: number;
+  uncertain_findings_count: number;
+  model_version: string;
+  last_assessed_at?: string;
+}
+
+export interface AssessRiskRequest {
+  application_id: string;
+  scan_id?: string;
+  force_refresh?: boolean;
+}
+
+export interface PrioritizedVulnerabilitiesQuery {
+  application_id: string;
+  scan_id?: string;
+  risk_level?: RiskLevel;
+  severity?: VulnerabilitySeverity;
+  status?: VulnerabilityStatus;
+  min_score?: number;
+  max_score?: number;
+  choke_point_only?: boolean;
+  sort_by?: string;
+  sort_order?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface PrioritizedVulnerabilitiesResponse {
+  items: VulnerabilityRiskAssessment[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
 
 // ==============================================================================
 // 9. REGRESSION
@@ -662,4 +1096,8 @@ export interface ReportListPagination {
   limit: number;
   total_pages: number;
 }
+
+// Feature 3: API Inventory & Mapping Types
+export * from "./inventory";
+
 

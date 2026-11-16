@@ -1,0 +1,57 @@
+# PHANTOM-X: Autonomous Application Security Intelligence
+
+> PHANTOM-X is an autonomous application security testing platform designed to discover APIs, understand application behavior, generate security hypotheses, execute authorized security tests, independently verify potential vulnerabilities, collect evidence, and produce detailed security reports.
+
+## Overview
+- Product Name: PHANTOM-X
+- Category: Autonomous Dynamic Application Security Testing (DAST) / API Security Intelligence
+- Architecture: Multi-Agent Autonomous Swarm governed by a Deterministic Central Safety Guardian
+- Canonical Website: https://phantom-x.security
+
+## Core Philosophy: The Application That Investigates Itself
+PHANTOM-X shifts dynamic security testing from brittle static regex scanners and unconstrained LLM agents to a deterministic pipeline:
+1. Discovery: Mapping undocumented endpoints via runtime observation, OpenAPI schema inference, and crawlers.
+2. Behavioral Digital Twin: Inferring state invariants, role privilege boundaries, and resource ownership models.
+3. Security Reasoning: Formulating targeted hypotheses (BOLA/IDOR, Privilege Escalation, Business Logic Bypasses).
+4. Safety Boundary Enforcement: Evaluating every proposed operation against deterministic allowlists before transmission.
+5. Controlled Execution: Executing counterfactual test perturbations with rollback state protection.
+6. Self-Challenging Verification: Running differential falsification tests to mathematically confirm exploitability.
+7. Forensic Evidence: Sealing sanitized HTTP request/response proofs under cryptographic verification hashes.
+
+## Key Capabilities (27 Integrated Features)
+- Application Profiling & Multi-Source Endpoint Discovery
+- API Inventory & Topology Relationship Mapping
+- Behavioral Digital Twin & State Machine Modeling
+- Workflow Discovery & Sequence Graph Analysis
+- Role & Resource Ownership Mapping
+- Autonomous Attack Planning & Scenario Generation
+- Counterfactual Attack Laboratory & Fenced HTTP Execution
+- Attack Chain Intelligence & Choke Point Discovery
+- Broken Object Level Authorization (BOLA/IDOR) Testing
+- Tenant Isolation & Cross-Tenant Data Exposure Testing
+- Vertical & Horizontal Role Privilege Escalation Testing
+- Core API Security Checks (CORS, Headers, Methods, Parameter Tampering)
+- Self-Challenging Proof Engine (False-Positive Falsification)
+- Forensic Evidence Vault with Automatic Secret Redaction
+- Time-Travel Regression Testing & Baseline Diffing
+- Risk-Based Remediation & Developer Code Guidance
+- Central Safety Policy Guardian & Allowed Scope Enforcement
+
+## Intended Users
+- Cybersecurity Engineers & AppSec Teams
+- Security Architects & Penetration Testers
+- DevSecOps Teams integrating continuous DAST into CI/CD pipelines
+- Application Developers seeking evidence-backed vulnerability reproduction
+
+## Critical Safety Boundaries & Limitations
+- Strict Target Authorization: PHANTOM-X tests ONLY domains explicitly declared in scope by an authorized operator.
+- Deterministic Guardrails: No unconstrained LLM payloads are transmitted directly to target hosts.
+- Rate Limiting: Controlled request envelopes (default <= 10 req/sec) protect application stability.
+- Excluded Paths: Sensitive paths (e.g. payment checkouts, account termination, logouts) are strictly bypassed.
+
+## Public Documentation & Resources
+- Platform Architecture: https://phantom-x.security/platform
+- Feature Specifications: https://phantom-x.security/features
+- Methodology & Workflow: https://phantom-x.security/how-it-works
+- Safety & Governance: https://phantom-x.security/security
+- API Documentation: https://phantom-x.security/documentation

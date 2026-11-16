@@ -7,10 +7,9 @@ interface LoadingSpinnerProps {
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ label = "Loading security intelligence..." }) => {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-slate-400 gap-3">
-      <Loader2 className="w-7 h-7 animate-spin text-cyan-400" />
-      <span className="text-xs font-mono tracking-wider">{label}</span>
+    <div className="flex flex-col items-center justify-center py-20 text-gray-500 gap-3">
+      <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
+      <span className="text-xs font-medium tracking-wide">{label}</span>
     </div>
   );
 };
-

@@ -22,28 +22,9 @@ export const ScanDetailsPage: React.FC = () => {
         setScan(s);
         const p = await api.scans.getProgress(id);
         setProgress(p);
-      } catch {
-        // Mock fallback
-        setScan({
-          id,
-          organization_id: "org-1",
-          application_id: "app-1",
-          status: "RUNNING",
-          progress: 45.0,
-          findings_count: 2,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        });
-        setProgress({
-          scan_id: id,
-          status: "RUNNING",
-          percent_complete: 45.0,
-          current_phase: "AUTONOMOUS_ATTACK_CHALLENGE",
-          discovered_endpoints_count: 14,
-          executed_tests_count: 8,
-          findings_count: 2,
-          timestamp: new Date().toISOString(),
-        });
+      } catch (err) {
+        setScan(null);
+        setProgress(null);
       } finally {
         setIsLoading(false);
       }

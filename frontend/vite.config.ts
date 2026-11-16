@@ -14,6 +14,21 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    // Strictly disable production source maps to avoid leaking source structure publicly
+    sourcemap: false,
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ["react", "react-dom", "react-router-dom", "@tanstack/react-query"],
+          charts: ["recharts"],
+          flow: ["@xyflow/react"],
+          icons: ["lucide-react"],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: "jsdom",
@@ -21,4 +36,3 @@ export default defineConfig({
     css: false,
   },
 });
-

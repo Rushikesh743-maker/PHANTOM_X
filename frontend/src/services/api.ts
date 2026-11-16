@@ -2,12 +2,26 @@ import axios, { AxiosError, AxiosInstance } from "axios";
 import {
   ApplicationResponse,
   ApplicationCreate,
+  ApplicationUpdate,
+  DiscoveryReadinessResponse,
+  ApplicationArchiveResponse,
+  ApplicationPurgeResponse,
   ScanResponse,
   ScanCreate,
   ScanProgress,
   EndpointResponse,
+  SpecificationUploadResponse,
+  SpecificationUrlRequest,
+  SpecificationSummaryResponse,
+  DiscoveryCrawlRequest,
+  DiscoveryCrawlResponse,
+  EndpointUpdateRequest,
+  EndpointDecommissionResponse,
+  ResourceRelationshipResponse,
+  AttackPlanDetail,
   VulnerabilityResponse,
   AttackChainResponse,
+  ChokePointReport,
   EvidenceResponse,
   RegressionResult,
   AuditLogResponse,
@@ -32,7 +46,24 @@ import {
   VulnerabilityReportListItem,
   ReportStatusUpdateRequest,
   StatusHistoryItem,
+  TopologyGraphResponse,
+  EndpointLineageProfile,
+  CoverageGapsReport,
+  TestingPriorityReport,
+  BusinessLogicScenario,
+  BusinessLogicScenarioSummaryResponse,
+  GenerateBusinessLogicScenariosRequest,
+  UpdateScenarioReviewRequest,
+  BusinessLogicCategory,
+  EvidenceProvenanceType,
+  ScenarioReviewStatus,
+  VulnerabilityRiskAssessment,
+  RiskDistributionSummary,
+  AssessRiskRequest,
+  PrioritizedVulnerabilitiesQuery,
+  PrioritizedVulnerabilitiesResponse,
 } from "../types";
+import { useAuthStore } from "../stores/authStore";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
 
@@ -58,8 +89,15 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
     if (error.response?.status === 401) {
-      // Clear token on 401
-      localStorage.removeItem("phantom_token");
+      const requestUrl = error.config?.url || "";
+      // Only trigger session expiration handling if this was not an explicit login attempt
+      if (!requestUrl.includes("/auth/login") && !requestUrl.includes("/auth/token")) {
+        useAuthStore.getState().logout();
+        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+          const currentPath = window.location.pathname + window.location.search;
+          window.location.href = `/login?session_expired=true&from=${encodeURIComponent(currentPath)}`;
+        }
+      }
     }
     return Promise.reject(error);
   }
@@ -84,8 +122,14 @@ export const api = {
 
   // Applications
   applications: {
-    list: async (): Promise<ApplicationResponse[]> => {
-      const { data } = await apiClient.get<ApplicationResponse[]>("/applications/");
+    list: async (params?: {
+      include_archived?: boolean;
+      app_type?: string;
+      search?: string;
+      skip?: number;
+      limit?: number;
+    }): Promise<ApplicationResponse[]> => {
+      const { data } = await apiClient.get<ApplicationResponse[]>("/applications/", { params });
       return data;
     },
     getById: async (id: string): Promise<ApplicationResponse> => {
@@ -94,6 +138,26 @@ export const api = {
     },
     create: async (app: ApplicationCreate): Promise<ApplicationResponse> => {
       const { data } = await apiClient.post<ApplicationResponse>("/applications/", app);
+      return data;
+    },
+    update: async (id: string, app: ApplicationUpdate): Promise<ApplicationResponse> => {
+      const { data } = await apiClient.put<ApplicationResponse>(`/applications/${id}`, app);
+      return data;
+    },
+    getReadiness: async (id: string): Promise<DiscoveryReadinessResponse> => {
+      const { data } = await apiClient.get<DiscoveryReadinessResponse>(`/applications/${id}/readiness`);
+      return data;
+    },
+    archive: async (id: string): Promise<ApplicationArchiveResponse> => {
+      const { data } = await apiClient.post<ApplicationArchiveResponse>(`/applications/${id}/archive`);
+      return data;
+    },
+    restore: async (id: string): Promise<ApplicationArchiveResponse> => {
+      const { data } = await apiClient.post<ApplicationArchiveResponse>(`/applications/${id}/restore`);
+      return data;
+    },
+    purge: async (id: string): Promise<ApplicationPurgeResponse> => {
+      const { data } = await apiClient.delete<ApplicationPurgeResponse>(`/admin/applications/${id}/purge`);
       return data;
     },
     delete: async (id: string): Promise<void> => {
@@ -128,20 +192,149 @@ export const api = {
 
   // Discovery
   discovery: {
-    listEndpoints: async (appId?: string): Promise<EndpointResponse[]> => {
-      const params = appId ? { app_id: appId } : {};
-      const { data } = await apiClient.get<EndpointResponse[]>("/discovery/endpoints", { params });
+    uploadSpecification: async (
+      applicationId: string,
+      file: File,
+      environmentId?: string,
+      specType?: string
+    ): Promise<SpecificationUploadResponse> => {
+      const formData = new FormData();
+      formData.append("application_id", applicationId);
+      formData.append("file", file);
+      if (environmentId) formData.append("environment_id", environmentId);
+      if (specType) formData.append("spec_type", specType);
+
+      const { data } = await apiClient.post<SpecificationUploadResponse>(
+        "/discovery/specifications/upload",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
       return data;
     },
+
+    importSpecificationUrl: async (
+      payload: SpecificationUrlRequest
+    ): Promise<SpecificationUploadResponse> => {
+      const { data } = await apiClient.post<SpecificationUploadResponse>(
+        "/discovery/specifications/url",
+        payload
+      );
+      return data;
+    },
+
+    listSpecifications: async (params?: {
+      application_id?: string;
+      app_id?: string;
+      skip?: number;
+      limit?: number;
+    }): Promise<SpecificationSummaryResponse[]> => {
+      const { data } = await apiClient.get<SpecificationSummaryResponse[]>(
+        "/discovery/specifications",
+        { params }
+      );
+      return data;
+    },
+
+    triggerCrawl: async (
+      payload: DiscoveryCrawlRequest
+    ): Promise<DiscoveryCrawlResponse> => {
+      const { data } = await apiClient.post<DiscoveryCrawlResponse>(
+        "/discovery/crawl",
+        payload
+      );
+      return data;
+    },
+
+    getJobStatus: async (jobId: string): Promise<DiscoveryCrawlResponse> => {
+      const { data } = await apiClient.get<DiscoveryCrawlResponse>(
+        `/discovery/jobs/${jobId}`
+      );
+      return data;
+    },
+
+    listEndpoints: async (
+      filters?:
+        | {
+            application_id?: string;
+            app_id?: string;
+            environment_id?: string;
+            method?: string;
+            risk_level?: string;
+            auth_required?: boolean;
+            discovery_source?: string;
+            discovery_status?: string;
+            search?: string;
+            skip?: number;
+            limit?: number;
+          }
+        | string
+    ): Promise<EndpointResponse[]> => {
+      const params =
+        typeof filters === "string"
+          ? { application_id: filters }
+          : filters || {};
+      const { data } = await apiClient.get<EndpointResponse[]>(
+        "/discovery/endpoints",
+        { params }
+      );
+      return data;
+    },
+
+    getEndpointById: async (id: string): Promise<EndpointResponse> => {
+      const { data } = await apiClient.get<EndpointResponse>(
+        `/discovery/endpoints/${id}`
+      );
+      return data;
+    },
+
+    updateEndpoint: async (
+      id: string,
+      update: EndpointUpdateRequest
+    ): Promise<EndpointResponse> => {
+      const { data } = await apiClient.patch<EndpointResponse>(
+        `/discovery/endpoints/${id}`,
+        update
+      );
+      return data;
+    },
+
+    decommissionEndpoint: async (
+      id: string
+    ): Promise<EndpointDecommissionResponse> => {
+      const { data } = await apiClient.delete<EndpointDecommissionResponse>(
+        `/discovery/endpoints/${id}`
+      );
+      return data;
+    },
+
+    listRelationships: async (params?: {
+      application_id?: string;
+      app_id?: string;
+      skip?: number;
+      limit?: number;
+    }): Promise<ResourceRelationshipResponse[]> => {
+      const { data } = await apiClient.get<ResourceRelationshipResponse[]>(
+        "/discovery/relationships",
+        { params }
+      );
+      return data;
+    },
+
     trigger: async (appId: string) => {
-      const { data } = await apiClient.post("/discovery/trigger", null, { params: { app_id: appId } });
+      const { data } = await apiClient.post("/discovery/trigger", null, {
+        params: { app_id: appId },
+      });
       return data;
     },
   },
 
   // Vulnerabilities
   vulnerabilities: {
-    list: async (filters?: { app_id?: string; severity?: string }): Promise<VulnerabilityResponse[]> => {
+    list: async (filters?: { app_id?: string; scan_id?: string; severity?: string; status_filter?: string }): Promise<VulnerabilityResponse[]> => {
       const { data } = await apiClient.get<VulnerabilityResponse[]>("/vulnerabilities/", { params: filters });
       return data;
     },
@@ -159,13 +352,35 @@ export const api = {
 
   // Attack Chains
   attackChains: {
-    list: async (appId?: string): Promise<AttackChainResponse[]> => {
-      const params = appId ? { app_id: appId } : {};
-      const { data } = await apiClient.get<AttackChainResponse[]>("/attack-chains/", { params });
+    list: async (
+      params?:
+        | {
+            application_id?: string;
+            app_id?: string;
+            scan_id?: string;
+            limit?: number;
+            offset?: number;
+          }
+        | string
+    ): Promise<AttackChainResponse[]> => {
+      const p = typeof params === "string" ? { application_id: params } : params || {};
+      const { data } = await apiClient.get<AttackChainResponse[]>("/attack-chains", { params: p });
       return data;
     },
     getById: async (id: string): Promise<AttackChainResponse> => {
       const { data } = await apiClient.get<AttackChainResponse>(`/attack-chains/${id}`);
+      return data;
+    },
+    synthesize: async (payload: {
+      application_id: string;
+      scan_id?: string;
+      max_chains?: number;
+    }): Promise<AttackChainResponse[]> => {
+      const { data } = await apiClient.post<AttackChainResponse[]>("/attack-chains/synthesize", payload);
+      return data;
+    },
+    getChokePoints: async (chainId: string): Promise<ChokePointReport> => {
+      const { data } = await apiClient.get<ChokePointReport>(`/attack-chains/${chainId}/choke-points`);
       return data;
     },
   },
@@ -338,6 +553,202 @@ export const api = {
     listBlockedExecutions: async (appId?: string): Promise<BlockedExecutionResponse[]> => {
       const params = appId ? { app_id: appId } : {};
       const { data } = await apiClient.get<BlockedExecutionResponse[]>("/settings/blocked-executions", { params });
+      return data;
+    },
+  },
+
+  // Feature 3: API Inventory & Mapping
+  inventory: {
+    getTopology: async (params: {
+      application_id: string;
+      environment_id?: string;
+      cluster_by?: string;
+    }): Promise<TopologyGraphResponse> => {
+      const { data } = await apiClient.get<TopologyGraphResponse>("/inventory/topology", { params });
+      return data;
+    },
+    getGrouped: async (params: {
+      application_id: string;
+      environment_id?: string;
+      group_by?: string;
+    }): Promise<TopologyGraphResponse> => {
+      const { data } = await apiClient.get<TopologyGraphResponse>("/inventory/grouped", { params });
+      return data;
+    },
+    getEndpointLineage: async (
+      endpointId: string,
+      params: { application_id: string; environment_id?: string }
+    ): Promise<EndpointLineageProfile> => {
+      const { data } = await apiClient.get<EndpointLineageProfile>(
+        `/inventory/endpoints/${endpointId}/lineage`,
+        { params }
+      );
+      return data;
+    },
+    getCoverageGaps: async (params: {
+      application_id: string;
+      environment_id?: string;
+    }): Promise<CoverageGapsReport> => {
+      const { data } = await apiClient.get<CoverageGapsReport>("/inventory/gaps", { params });
+      return data;
+    },
+    getTestingPriorities: async (params: {
+      application_id: string;
+      environment_id?: string;
+    }): Promise<TestingPriorityReport> => {
+      const { data } = await apiClient.get<TestingPriorityReport>("/inventory/testing-priorities", {
+        params,
+      });
+      return data;
+    },
+  },
+
+  // Business Logic Scenarios (Feature 11)
+  businessLogic: {
+    generate: async (
+      payload: GenerateBusinessLogicScenariosRequest
+    ): Promise<BusinessLogicScenario[]> => {
+      const { data } = await apiClient.post<BusinessLogicScenario[]>(
+        "/business-logic/generate",
+        payload
+      );
+      return data;
+    },
+
+    list: async (params: {
+      application_id: string;
+      workflow_id?: string;
+      category?: BusinessLogicCategory;
+      provenance?: EvidenceProvenanceType;
+      review_status?: ScenarioReviewStatus;
+      min_confidence?: number;
+      limit?: number;
+      offset?: number;
+    }): Promise<BusinessLogicScenario[]> => {
+      const { data } = await apiClient.get<BusinessLogicScenario[]>(
+        "/business-logic/scenarios",
+        { params }
+      );
+      return data;
+    },
+
+    getById: async (
+      scenarioId: string,
+      applicationId?: string
+    ): Promise<BusinessLogicScenario> => {
+      const { data } = await apiClient.get<BusinessLogicScenario>(
+        `/business-logic/scenarios/${encodeURIComponent(scenarioId)}`,
+        { params: applicationId ? { application_id: applicationId } : {} }
+      );
+      return data;
+    },
+
+    updateReview: async (
+      scenarioId: string,
+      payload: UpdateScenarioReviewRequest,
+      applicationId?: string
+    ): Promise<BusinessLogicScenario> => {
+      const { data } = await apiClient.patch<BusinessLogicScenario>(
+        `/business-logic/scenarios/${encodeURIComponent(scenarioId)}/review`,
+        payload,
+        { params: applicationId ? { application_id: applicationId } : {} }
+      );
+      return data;
+    },
+
+    getSummary: async (
+      applicationId: string
+    ): Promise<BusinessLogicScenarioSummaryResponse> => {
+      const { data } = await apiClient.get<BusinessLogicScenarioSummaryResponse>(
+        "/business-logic/summary",
+        { params: { application_id: applicationId } }
+      );
+      return data;
+    },
+  },
+
+  // Feature 12: Risk Scoring & Prioritization
+  riskScoring: {
+    assess: async (payload: AssessRiskRequest): Promise<VulnerabilityRiskAssessment[]> => {
+      const { data } = await apiClient.post<VulnerabilityRiskAssessment[]>(
+        "/risk-scoring/assess",
+        payload
+      );
+      return data;
+    },
+
+    listPrioritized: async (
+      params: PrioritizedVulnerabilitiesQuery
+    ): Promise<PrioritizedVulnerabilitiesResponse> => {
+      const { data } = await apiClient.get<PrioritizedVulnerabilitiesResponse>(
+        "/risk-scoring/prioritized",
+        { params }
+      );
+      return data;
+    },
+
+    getById: async (
+      vulnId: string,
+      applicationId: string
+    ): Promise<VulnerabilityRiskAssessment> => {
+      const { data } = await apiClient.get<VulnerabilityRiskAssessment>(
+        `/risk-scoring/vulnerabilities/${encodeURIComponent(vulnId)}`,
+        { params: { application_id: applicationId } }
+      );
+      return data;
+    },
+
+    getSummary: async (
+      applicationId: string,
+      scanId?: string
+    ): Promise<RiskDistributionSummary> => {
+      const { data } = await apiClient.get<RiskDistributionSummary>(
+        "/risk-scoring/summary",
+        { params: { application_id: applicationId, ...(scanId ? { scan_id: scanId } : {}) } }
+      );
+      return data;
+    },
+  },
+
+  // Feature 7: Autonomous Test Planning
+  planning: {
+    getPlan: async (planId: string): Promise<AttackPlanDetail> => {
+      const { data } = await apiClient.get<AttackPlanDetail>(`/planning/plans/${planId}`);
+      return data;
+    },
+    listPlans: async (params?: {
+      application_id?: string;
+      scan_id?: string;
+      limit?: number;
+      offset?: number;
+    }): Promise<AttackPlanDetail[]> => {
+      const { data } = await apiClient.get<AttackPlanDetail[]>("/planning/plans", { params });
+      return data;
+    },
+    generatePlan: async (payload: {
+      application_id: string;
+      scan_id?: string;
+      environment_id?: string;
+      max_scenarios?: number;
+      focus_categories?: string[];
+    }): Promise<AttackPlanDetail> => {
+      const { data } = await apiClient.post<AttackPlanDetail>("/planning/generate", payload);
+      return data;
+    },
+    approvePlan: async (planId: string, notes?: string): Promise<AttackPlanDetail> => {
+      const { data } = await apiClient.post<AttackPlanDetail>(`/planning/plans/${planId}/approve`, {
+        notes,
+      });
+      return data;
+    },
+    rejectPlan: async (planId: string, notes?: string): Promise<AttackPlanDetail> => {
+      const { data } = await apiClient.post<AttackPlanDetail>(`/planning/plans/${planId}/reject`, {
+        notes,
+      });
+      return data;
+    },
+    redispatchPlan: async (planId: string): Promise<AttackPlanDetail> => {
+      const { data } = await apiClient.post<AttackPlanDetail>(`/planning/plans/${planId}/redispatch`);
       return data;
     },
   },

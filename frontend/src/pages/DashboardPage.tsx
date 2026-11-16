@@ -1,8 +1,8 @@
 import React from "react";
-import { SecurityDashboardPage } from "./SecurityDashboardPage";
+import { MissionControlPage } from "./MissionControlPage";
 
 export const DashboardPage: React.FC = () => {
-  return <SecurityDashboardPage />;
+  return <MissionControlPage />;
 };
 
 export default DashboardPage;

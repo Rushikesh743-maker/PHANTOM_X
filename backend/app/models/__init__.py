@@ -8,6 +8,7 @@ from app.models.application import (
 )
 from app.models.scan import ScanConfiguration, Scan, ScanComparison
 from app.models.endpoint import DiscoveredEndpoint
+from app.models.specification import ApiSpecification
 from app.models.security_test import AttackPlan, SecurityTest
 from app.models.vulnerability import Vulnerability, Evidence
 from app.models.vulnerability_report import VulnerabilityReport, VulnerabilityStatusHistory, ReportStatus
@@ -69,6 +70,7 @@ __all__ = [
     "Scan",
     "ScanComparison",
     "DiscoveredEndpoint",
+    "ApiSpecification",
     "AttackPlan",
     "SecurityTest",
     "Vulnerability",

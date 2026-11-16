@@ -77,3 +77,24 @@ class RegressionTestStatus(str, Enum):
     ERROR = "ERROR"
     SKIPPED = "SKIPPED"
 
+class DiscoverySource(str, Enum):
+    OPENAPI_SPEC = "OPENAPI_SPEC"
+    RUNTIME_PASSIVE = "RUNTIME_PASSIVE"
+    HAR_IMPORT = "HAR_IMPORT"
+    POSTMAN_COLLECTION = "POSTMAN_COLLECTION"
+    CONTROLLED_PROBE = "CONTROLLED_PROBE"
+    MANUAL = "MANUAL"
+
+class DiscoveryStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    DEPRECATED = "DEPRECATED"
+    STALE = "STALE"
+    UNREACHABLE = "UNREACHABLE"
+
+class SpecType(str, Enum):
+    OPENAPI_V2 = "OPENAPI_V2"
+    OPENAPI_V3 = "OPENAPI_V3"
+    POSTMAN = "POSTMAN"
+    HAR = "HAR"
+
+

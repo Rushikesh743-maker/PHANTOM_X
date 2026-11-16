@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.database.session import get_db
-from app.api.deps import get_current_user_optional, get_audit_current_user
+from app.api.deps import get_current_user_optional, get_audit_current_user, get_current_user
 from app.models.user import User
 from app.models.audit import ScopePermission, AuditLog
 from app.models.application import Application
@@ -33,6 +33,7 @@ from app.features.security_operations.audit_logs.schemas import (
 )
 from app.services.scope_safety_service import ScopeSafetyService
 from app.features.security_operations.audit_logs.service import AuditLogService
+from app.features.security_operations.audit_logs.event_recorder import AuditEventRecorder
 
 router = APIRouter()
 scope_safety_router = router  # Feature 26 router alias
@@ -46,10 +47,12 @@ audit_router = router         # Feature 25 router alias
 @router.get("/scopes", response_model=List[ScopePolicyResponse])
 async def list_scopes(
     org_id: Optional[uuid.UUID] = None,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
-    """List all registered application testing scope policies."""
-    policies = await ScopeSafetyService.list_scopes(db, org_id)
+    """List all registered application testing scope policies for the authenticated organization."""
+    effective_org_id = current_user.organization_id
+    policies = await ScopeSafetyService.list_scopes(db, effective_org_id)
     responses = []
     for p in policies:
         res = ScopePolicyResponse.model_validate(p)
@@ -62,11 +65,12 @@ async def list_scopes(
 @router.get("/scopes/{app_id}", response_model=ScopePolicyResponse)
 async def get_scope_policy(
     app_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Retrieve detailed scope and safety configuration for an application."""
     policy = await ScopeSafetyService.get_scope(db, app_id)
-    if not policy:
+    if not policy or policy.organization_id != current_user.organization_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Scope policy for application {app_id} not found."
@@ -81,7 +85,8 @@ async def get_scope_policy(
 async def create_or_update_scope_policy(
     app_id: uuid.UUID,
     payload: ScopePolicyCreate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Register or configure an authorized target scope for an application.
@@ -89,7 +94,7 @@ async def create_or_update_scope_policy(
     """
     app_result = await db.execute(select(Application).where(Application.id == app_id))
     app_obj = app_result.scalars().first()
-    if not app_obj:
+    if not app_obj or app_obj.organization_id != current_user.organization_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Application {app_id} does not exist."
@@ -110,11 +115,40 @@ async def create_or_update_scope_policy(
 async def update_scope_policy(
     app_id: uuid.UUID,
     payload: ScopePolicyUpdate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """Update scope parameters, path filters, or safety controls."""
     policy = await ScopeSafetyService.get_scope(db, app_id)
     if not policy:
+        app_result = await db.execute(select(Application).where(Application.id == app_id))
+        app_obj = app_result.scalars().first()
+        if not app_obj or app_obj.organization_id != current_user.organization_id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Scope policy for application {app_id} not found."
+            )
+        # Bootstrap scope policy if application exists under tenant but policy is missing
+        domain = ScopeSafetyService._normalize_host(app_obj.target_url)
+        policy = await ScopeSafetyService.create_or_update_scope(
+            db=db,
+            app_id=app_id,
+            org_id=app_obj.organization_id,
+            payload=ScopePolicyCreate(
+                target_domain=domain or "localhost",
+                base_url=app_obj.target_url,
+                permitted_paths=payload.permitted_paths or ["/*"],
+                excluded_paths=payload.excluded_paths or [],
+                rate_limit_rps=payload.rate_limit_rps or 10,
+                max_concurrency=payload.max_concurrency or 5,
+                max_scan_duration_minutes=payload.max_scan_duration_minutes or 60,
+                allowed_methods=payload.allowed_methods or ["GET", "POST", "PUT", "DELETE", "PATCH"],
+                restricted_endpoint_patterns=payload.restricted_endpoint_patterns or [],
+                require_synthetic_auth=payload.require_synthetic_auth or False,
+                allow_destructive=payload.allow_destructive or False,
+            )
+        )
+    elif policy.organization_id != current_user.organization_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Scope policy for application {app_id} not found."
@@ -146,14 +180,17 @@ async def update_scope_policy(
     if payload.scope_status is not None:
         policy.scope_status = payload.scope_status.value
 
-    audit = AuditLog(
-        organization_id=policy.organization_id,
+    # Tamper-evident audit logging with proper sequence numbering and cryptographic linkage
+    await AuditEventRecorder.record_application_event(
+        db=db,
+        org_id=policy.organization_id,
+        app_id=app_id,
+        event_type="APP_SCOPE_CONFIGURED",
         action="UPDATE_SCOPE_POLICY_CONFIG",
-        target_type="ApplicationScopePolicy",
-        target_id=str(app_id),
+        user_id=current_user.id,
+        actor_email=current_user.email,
         details={"updated_fields": list(payload.model_dump(exclude_unset=True).keys())}
     )
-    db.add(audit)
     await db.commit()
     await db.refresh(policy)
 
@@ -171,12 +208,19 @@ async def update_scope_policy(
 async def authorize_scope(
     app_id: uuid.UUID,
     auth_req: ScopeAuthorizeRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Formally authorize an application target for dynamic security testing.
     Records authorizer identity, role, timestamp, and validity window.
     """
+    policy_check = await ScopeSafetyService.get_scope(db, app_id)
+    if not policy_check or policy_check.organization_id != current_user.organization_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Scope policy for application {app_id} not found."
+        )
     try:
         policy = await ScopeSafetyService.authorize_scope(
             db=db,
@@ -195,12 +239,19 @@ async def authorize_scope(
 async def suspend_scope(
     app_id: uuid.UUID,
     suspend_req: ScopeSuspendRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Temporarily suspend testing on an application target.
     Blocks all incoming or ongoing automated and LLM-driven tests.
     """
+    policy_check = await ScopeSafetyService.get_scope(db, app_id)
+    if not policy_check or policy_check.organization_id != current_user.organization_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Scope policy for application {app_id} not found."
+        )
     try:
         policy = await ScopeSafetyService.suspend_scope(
             db=db,
@@ -219,12 +270,19 @@ async def suspend_scope(
 async def revoke_scope_authorization(
     app_id: uuid.UUID,
     revoke_req: ScopeRevokeRequest,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Permanently revoke testing authorization for an application target.
     Requires complete re-authorization before any tests can proceed.
     """
+    policy_check = await ScopeSafetyService.get_scope(db, app_id)
+    if not policy_check or policy_check.organization_id != current_user.organization_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Scope policy for application {app_id} not found."
+        )
     try:
         policy = await ScopeSafetyService.revoke_scope(
             db=db,

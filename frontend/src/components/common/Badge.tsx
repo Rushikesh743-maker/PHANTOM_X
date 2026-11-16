@@ -7,17 +7,17 @@ interface SeverityBadgeProps {
 
 export const SeverityBadge: React.FC<SeverityBadgeProps> = ({ severity }) => {
   const styles: Record<string, string> = {
-    CRITICAL: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-    HIGH: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    MEDIUM: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20",
-    LOW: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-    INFO: "bg-slate-500/10 text-slate-400 border-slate-500/20",
+    CRITICAL: "bg-red-50 text-red-700 border-red-200",
+    HIGH: "bg-orange-50 text-orange-700 border-orange-200",
+    MEDIUM: "bg-amber-50 text-amber-700 border-amber-200",
+    LOW: "bg-blue-50 text-blue-700 border-blue-200",
+    INFO: "bg-gray-50 text-gray-700 border-gray-200",
   };
 
   const style = styles[severity.toUpperCase()] || styles.INFO;
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium border ${style}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${style}`}>
       {severity.toUpperCase()}
     </span>
   );
@@ -29,21 +29,20 @@ interface StatusBadgeProps {
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
   const styles: Record<string, string> = {
-    RUNNING: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20 animate-pulse",
-    COMPLETED: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-    FAILED: "bg-rose-500/10 text-rose-400 border-rose-500/20",
-    QUEUED: "bg-slate-500/10 text-slate-400 border-slate-500/20",
-    VERIFIED: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-    DISCOVERED: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    ACTIVE: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+    RUNNING: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    COMPLETED: "bg-gray-50 text-gray-700 border-gray-200",
+    FAILED: "bg-red-50 text-red-700 border-red-200",
+    QUEUED: "bg-blue-50 text-blue-700 border-blue-200",
+    VERIFIED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    DISCOVERED: "bg-amber-50 text-amber-700 border-amber-200",
+    ACTIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
   };
 
-  const style = styles[status.toUpperCase()] || "bg-slate-500/10 text-slate-400 border-slate-500/20";
+  const style = styles[status.toUpperCase()] || "bg-gray-50 text-gray-600 border-gray-200";
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-mono font-medium border ${style}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${style}`}>
       {status.toUpperCase()}
     </span>
   );
 };
-

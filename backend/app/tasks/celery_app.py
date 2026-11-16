@@ -5,6 +5,7 @@ celery_app = Celery(
     "phantom_worker",
     broker=settings.CELERY_BROKER_URL,
     backend=settings.CELERY_RESULT_BACKEND,
+    include=["app.tasks.scan_tasks"],
 )
 
 celery_app.conf.update(

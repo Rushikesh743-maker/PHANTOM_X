@@ -101,13 +101,13 @@ export const SettingsPage: React.FC = () => {
       />
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-800 space-x-1">
+      <div className="flex border-b border-gray-200 space-x-1">
         <button
           onClick={() => setActiveTab("scopes")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "scopes"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <Layers className="w-4 h-4" />
@@ -118,8 +118,8 @@ export const SettingsPage: React.FC = () => {
           onClick={() => setActiveTab("simulator")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "simulator"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <Zap className="w-4 h-4" />
@@ -130,8 +130,8 @@ export const SettingsPage: React.FC = () => {
           onClick={() => setActiveTab("blocked")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "blocked"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <History className="w-4 h-4" />
@@ -142,8 +142,8 @@ export const SettingsPage: React.FC = () => {
           onClick={() => setActiveTab("central-policy")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "central-policy"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <Lock className="w-4 h-4" />

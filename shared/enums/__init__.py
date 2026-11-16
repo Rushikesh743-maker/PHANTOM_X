@@ -10,6 +10,9 @@ from shared.enums.common import (
     EndpointRiskLevel,
     AttackChainSeverity,
     RegressionTestStatus,
+    DiscoverySource,
+    DiscoveryStatus,
+    SpecType,
 )
 
 __all__ = [
@@ -24,5 +27,8 @@ __all__ = [
     "EndpointRiskLevel",
     "AttackChainSeverity",
     "RegressionTestStatus",
+    "DiscoverySource",
+    "DiscoveryStatus",
+    "SpecType",
 ]
 

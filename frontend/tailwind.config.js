@@ -7,28 +7,104 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
-      colors: {
-        phantom: {
-          950: "#07090e",
-          900: "#0b0f17",
-          850: "#101622",
-          800: "#161f30",
-          700: "#1e2b42",
-          600: "#2d3e5e",
-        },
-        cyber: {
-          emerald: "#10b981",
-          cyan: "#06b6d4",
-          amber: "#f59e0b",
-          rose: "#f43f5e",
-          violet: "#8b5cf6",
-        }
-      },
       fontFamily: {
+        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
         mono: ["JetBrains Mono", "Menlo", "Monaco", "Consolas", "Courier New", "monospace"],
-      }
+      },
+      colors: {
+        // Futuristic Cyber Command Center Palette
+        cyber: {
+          bg: "#060910",
+          bgSecondary: "#090F18",
+          elevated: "#0E1723",
+          panel: "#111D2B",
+          border: "#1D2B3A",
+          borderSubtle: "#162332",
+          textPrimary: "#F0F5F9",
+          textSecondary: "#91A1B4",
+          textMuted: "#607186",
+          emerald: "#00E6A0",
+          emeraldHover: "#00C78A",
+          emeraldMuted: "rgba(0, 230, 160, 0.12)",
+          cyan: "#28C7F0",
+          cyanHover: "#18B2DC",
+          cyanMuted: "rgba(40, 199, 240, 0.12)",
+          critical: "#FF4558",
+          high: "#FF914D",
+          medium: "#E9BA55",
+          low: "#4778D5",
+          info: "#91A1B4",
+        },
+        // Unified UI tokens mapping directly to the cyber palette
+        surface: {
+          DEFAULT: "#060910",
+          muted: "#090F18",
+          elevated: "#0E1723",
+          panel: "#111D2B",
+          card: "#0E1723",
+          white: "#F0F5F9",
+        },
+        canvas: "#060910",
+        ink: {
+          DEFAULT: "#F0F5F9",
+          secondary: "#91A1B4",
+          muted: "#607186",
+        },
+        muted: "#91A1B4",
+        border: {
+          DEFAULT: "#1D2B3A",
+          subtle: "#162332",
+          hover: "#2B3F54",
+        },
+        accent: {
+          DEFAULT: "#00E6A0",
+          hover: "#00C78A",
+          light: "rgba(0, 230, 160, 0.12)",
+          dark: "#009E6D",
+        },
+        secondary: {
+          DEFAULT: "#28C7F0",
+          hover: "#18B2DC",
+          light: "rgba(40, 199, 240, 0.12)",
+        },
+        severity: {
+          critical: "#FF4558",
+          high: "#FF914D",
+          medium: "#E9BA55",
+          low: "#28C7F0",
+          info: "#91A1B4",
+        },
+        investigation: {
+          bg: "#060910",
+          surface: "#0E1723",
+          elevated: "#111D2B",
+          border: "#1D2B3A",
+          borderSubtle: "#162332",
+          ink: "#F0F5F9",
+          muted: "#91A1B4",
+          emerald: "#00E6A0",
+          cyan: "#28C7F0",
+          amber: "#E9BA55",
+          rose: "#FF4558",
+        },
+        phantom: {
+          950: "#060910",
+          900: "#090F18",
+          850: "#0E1723",
+          800: "#111D2B",
+          700: "#1D2B3A",
+          600: "#2B3F54",
+        },
+      },
+      boxShadow: {
+        'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.4)',
+        'elevated': '0 4px 20px -2px rgba(0, 0, 0, 0.6), 0 0 1px 1px rgba(29, 43, 58, 0.6)',
+        'floating': '0 12px 36px -4px rgba(0, 0, 0, 0.8), 0 0 1px 1px rgba(0, 230, 160, 0.2)',
+        'glow-emerald': '0 0 25px -4px rgba(0, 230, 160, 0.35)',
+        'glow-cyan': '0 0 25px -4px rgba(40, 199, 240, 0.35)',
+        'glow-critical': '0 0 25px -4px rgba(255, 69, 88, 0.35)',
+      },
     },
   },
   plugins: [],
 }
-

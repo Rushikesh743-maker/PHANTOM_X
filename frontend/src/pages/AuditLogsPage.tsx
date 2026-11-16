@@ -79,13 +79,13 @@ export const AuditLogsPage: React.FC = () => {
       />
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-800 space-x-1">
+      <div className="flex border-b border-gray-200 space-x-1">
         <button
           onClick={() => setActiveTab("events")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "events"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <ScrollText className="w-4 h-4" />
@@ -96,8 +96,8 @@ export const AuditLogsPage: React.FC = () => {
           onClick={() => setActiveTab("execution-history")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "execution-history"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <History className="w-4 h-4" />
@@ -108,8 +108,8 @@ export const AuditLogsPage: React.FC = () => {
           onClick={() => setActiveTab("integrity")}
           className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium border-b-2 transition-colors ${
             activeTab === "integrity"
-              ? "border-cyan-400 text-cyan-400 font-semibold"
-              : "border-transparent text-slate-400 hover:text-slate-200"
+              ? "border-emerald-600 text-emerald-700 font-semibold"
+              : "border-transparent text-gray-500 hover:text-gray-900"
           }`}
         >
           <Hash className="w-4 h-4" />

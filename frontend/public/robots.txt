@@ -1,0 +1,33 @@
+# PHANTOM-X Autonomous Security Platform - Robots Policy
+User-agent: *
+Allow: /
+Allow: /platform
+Allow: /features
+Allow: /how-it-works
+Allow: /security
+Allow: /documentation
+Allow: /contact
+Allow: /privacy-policy
+Allow: /terms-of-service
+
+# Disallow private operational application interfaces and scan telemetry
+Disallow: /app/
+Disallow: /scans/
+Disallow: /missions/
+Disallow: /api/
+Disallow: /login
+
+# AI Crawlers Policy
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Disallow: /app/
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Disallow: /app/
+Disallow: /api/
+
+Sitemap: https://phantom-x.security/sitemap.xml
